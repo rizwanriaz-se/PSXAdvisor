@@ -1,6 +1,7 @@
 import sqlite3
 import json
 import os
+from psx_advisor.utils import ProfileModel
 
 DB_PATH = "psx_advisor.db"
 
@@ -23,16 +24,23 @@ def init_db():
     conn.close()
 
 
-def save_profile(liquid_capital: float, risk_profile: str, holdings_dict: dict):
+def save_profile(profile_model: ProfileModel):
     """Inserts or overwrites the latest user portfolio snapshot."""
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
+
+    print(profile_model)
+
+    liquid_capital = profile_model.liquid_capital
+    risk_profile = profile_model.risk_tolerance
+    holdings = profile_model.current_holdings
+
 
     # Clean old records to keep it a single-user state for now
     cursor.execute("DELETE FROM user_profiles")
 
     # Serialize holdings dictionary into a string
-    holdings_str = json.dumps(holdings_dict)
+    holdings_str = json.dumps(holdings)
 
     cursor.execute("""
         INSERT INTO user_profiles (liquid_capital, risk_profile, holdings)
@@ -41,7 +49,7 @@ def save_profile(liquid_capital: float, risk_profile: str, holdings_dict: dict):
 
     conn.commit()
     conn.close()
-
+    print("User profile saved")
 
 def load_profile():
     """Fetches the active user profile data, returning a clean dictionary or None."""
